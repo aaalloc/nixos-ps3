@@ -1,0 +1,30 @@
+ps3jupiter: accept optional WEXT auth params in the station driver
+
+set_auth() returned -EOPNOTSUPP for IW_AUTH_DROP_UNENCRYPTED,
+IW_AUTH_PRIVACY_INVOKED, IW_AUTH_RX_UNENCRYPTED_EAPOL,
+IW_AUTH_TKIP_COUNTERMEASURES and IW_AUTH_MFP. wpa_supplicant's wext driver
+counts any of those as "Association request to the driver failed" and
+then allows only 5 s, racing the driver's own 5 s association wait.
+The firmware handles these itself; accept them (MFP only when disabled).
+
+Applies on top of 0470.
+
+--- a/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
++++ b/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
+@@ -635,6 +635,16 @@
+ 		if (!(param->value & IW_AUTH_KEY_MGMT_PSK))
+ 			err = -EOPNOTSUPP;
+ 	break;
++	case IW_AUTH_DROP_UNENCRYPTED:
++	case IW_AUTH_PRIVACY_INVOKED:
++	case IW_AUTH_RX_UNENCRYPTED_EAPOL:
++	case IW_AUTH_TKIP_COUNTERMEASURES:
++		/* handled by the firmware; accept so wpa_supplicant does not fail the association */
++	break;
++	case IW_AUTH_MFP:
++		if (param->value != IW_AUTH_MFP_DISABLED)
++			err = -EOPNOTSUPP;
++	break;
+ 	default:
+ 		err = -EOPNOTSUPP;
+ 	}

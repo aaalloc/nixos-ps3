@@ -1,0 +1,45 @@
+PS3 Jupiter Wi-Fi: the chip refuses wpa_supplicant scans, so run
+wpa_supplicant with ap_scan=2 (join the SSID directly), drop bgscan, and
+let a hidden profile autoconnect without its AP in the scan list.
+Against NetworkManager 1.58.1.
+
+--- a/src/core/devices/wifi/nm-device-wifi.c
++++ b/src/core/devices/wifi/nm-device-wifi.c
+@@ -1393,6 +1393,11 @@
+     else if (!auto4 && !auto6 && nm_streq0(mode, NM_SETTING_WIRELESS_MODE_MESH))
+         return TRUE;
+ 
++    /* PS3 Jupiter: nothing is ever scanned, so a hidden network can't wait
++     * for its AP to show up; activation uses a fake AP instead. */
++    if (nm_setting_wireless_get_hidden(s_wifi))
++        return TRUE;
++
+     ap = nm_wifi_aps_find_first_compatible(&priv->aps_lst_head, connection);
+     if (ap) {
+         /* All good; connection is usable */
+--- a/src/core/supplicant/nm-supplicant-config.c
++++ b/src/core/supplicant/nm-supplicant-config.c
+@@ -624,10 +624,9 @@
+     is_adhoc = nm_streq0(mode, "adhoc");
+     is_ap    = nm_streq0(mode, "ap");
+     is_mesh  = nm_streq0(mode, "mesh");
+-    if (is_adhoc || is_ap)
+-        priv->ap_scan = 2;
+-    else
+-        priv->ap_scan = 1;
++    /* PS3 Jupiter: the chip refuses wpa_supplicant's scans, so never let
++     * wpa_supplicant scan; it joins the configured SSID directly. */
++    priv->ap_scan = 2;
+ 
+     ssid = nm_setting_wireless_get_ssid(setting);
+     if (!nm_supplicant_config_add_option(self,
+@@ -765,6 +764,9 @@
+     s_wifi = nm_connection_get_setting_wireless(connection);
+     g_assert(s_wifi);
+ 
++    /* PS3 Jupiter: no background scans either (they would fail). */
++    return TRUE;
++
+     /* Don't scan when a shared connection (either AP or Ad-Hoc) is active;
+      * it will disrupt connected clients.
+      */

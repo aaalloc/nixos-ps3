@@ -1,0 +1,28 @@
+ps3jupiter: fix BSSID matching in the station driver
+
+find_best_scan_result() took the first scan result whose BSSID did NOT
+match the requested one and skipped the matching AP, so association failed
+whenever a BSSID was set (wpa_supplicant always sets it). set_ap() also
+never cleared PS3_JUPITER_STA_CONFIG_BSSID_SET, making the bad check sticky.
+
+Applies on top of archpower's 0160 and 0316.
+
+--- a/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
++++ b/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
+@@ -779,6 +779,7 @@
+ 		set_bit(PS3_JUPITER_STA_CONFIG_BSSID_SET, &jstad->config_status);
+ 	} else {
+ 		memset(jstad->desired_bssid, 0, ETH_ALEN);
++		clear_bit(PS3_JUPITER_STA_CONFIG_BSSID_SET, &jstad->config_status);
+ 	}
+ 
+ 	spin_unlock_irqrestore(&jstad->lock, irq_flags);
+@@ -1874,7 +1875,7 @@
+ 			continue;
+ 
+ 		if (test_bit(PS3_JUPITER_STA_CONFIG_BSSID_SET, &jstad->config_status)) {
+-			if (!ether_addr_equal(jstad->desired_bssid, scan_result->bssid)) {
++			if (ether_addr_equal(jstad->desired_bssid, scan_result->bssid)) {
+ 				best_scan_result = scan_result;
+ 				break;
+ 			} else {

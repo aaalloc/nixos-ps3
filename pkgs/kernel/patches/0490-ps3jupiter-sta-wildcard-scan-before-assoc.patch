@@ -1,0 +1,68 @@
+ps3jupiter: scan for all networks before associating in the station driver
+
+When its scan cache had expired, the association worker scanned for the
+configured ESSID only. Such scans came back empty in testing (always for
+the random ESSID, and scanning for the real one did not help either).
+wpa_supplicant sets a random ESSID to "disconnect" at startup and after
+every failed attempt; the driver then scanned for that ESSID, cached the
+empty result for 60 s, and the real association that followed found
+nothing to join. Scan for all networks instead, like "iwlist scan", which is
+known to work.
+
+Also log the two association failure reasons at info level.
+
+Applies on top of 0480.
+
+--- a/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
++++ b/drivers/net/wireless/ps3jupiter/ps3_jupiter_sta.c
+@@ -2175,8 +2175,6 @@
+ {
+ 	struct ps3_jupiter_sta_dev *jstad = container_of(work, struct ps3_jupiter_sta_dev, assoc_work.work);
+ 	struct usb_device *udev = jstad->udev;
+-	u8 *essid;
+-	unsigned int essid_length;
+ 	int scan_lock = 0;
+ 	struct ps3_jupiter_sta_scan_result *best_scan_result;
+ 	int err;
+@@ -2192,17 +2190,15 @@
+ 
+ 	if ((jstad->scan_status != PS3_JUPITER_STA_SCAN_OK) ||
+ 	    time_after_eq(jiffies, jstad->scan_expires)) {
+-		/* start scan and wait for scan results */
++		/*
++		 * start scan and wait for scan results
++		 *
++		 * Scan for all networks, like "iwlist scan": scans for one ESSID
++		 * came back empty, and wpa_supplicant sets a random ESSID to
++		 * disconnect, whose empty scan was then cached.
++		 */
+ 
+-		if (test_bit(PS3_JUPITER_STA_CONFIG_ESSID_SET, &jstad->config_status)) {
+-			essid = jstad->essid;
+-			essid_length = jstad->essid_length;
+-		} else {
+-			essid = NULL;
+-			essid_length = 0;
+-		}
+-
+-		err = ps3_jupiter_sta_start_scan(jstad, essid, essid_length, jstad->channel_info,
++		err = ps3_jupiter_sta_start_scan(jstad, NULL, 0, jstad->channel_info,
+ 		    1, PS3_JUPITER_STA_CHANNEL_DWELL);
+ 		if (err)
+ 			goto done;
+@@ -2218,13 +2214,13 @@
+ 
+ 	best_scan_result = ps3_jupiter_sta_find_best_scan_result(jstad);
+ 	if (!best_scan_result) {
+-		dev_dbg(&udev->dev, "no suitable scan result was found\n");
++		dev_info(&udev->dev, "no suitable scan result was found\n");
+ 		goto done;
+ 	}
+ 
+ 	err = ps3_jupiter_sta_assoc(jstad, best_scan_result);
+ 	if (err) {
+-		dev_dbg(&udev->dev, "association failed (%d)\n", err);
++		dev_info(&udev->dev, "association failed (%d)\n", err);
+ 		goto done;
+ 	}
+ 

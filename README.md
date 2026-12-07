@@ -9,7 +9,7 @@
 ## Build
 From PC
 ```bash
-sudo mkfs.ext3 -L nixos-usb /dev/sdX1
+sudo mkfs.ext3 -L nixos-usb /dev/sdX1 # format your usb
 sudo mount /dev/sdX1 /mnt
 nix shell nixpkgs#nixos-install-tools
 sys=$(nix build --impure --print-out-paths .#toplevel)

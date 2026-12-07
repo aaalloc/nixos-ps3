@@ -53,6 +53,11 @@ buildLinux (args // {
     # (-Wstringop-overread false positive), and arch/powerpc builds with -Werror
     PPC_DISABLE_WERROR = yes;
 
+    # Without it, idle time shows up as ~100% "irq" in top. The timer interrupt
+    # that wakes the CPU from lv1_pause() arrives while Linux has interrupts masked, 
+    # so it is replayed later from inside another interrupt context, and the tick counts as irq
+    IRQ_TIME_ACCOUNTING = yes;
+
     # ps3_defconfig ships with heavy debugging enabled
     PROVE_LOCKING   = no;
     DEBUG_LIST      = no;

@@ -34,7 +34,7 @@ sync
 reboot now
 ```
 
-And it should appear as first entry from petitboot, user password is `nixos`
+And it should appear as first entry from petitboot, `user:password` is `nixos:nixos`
 
 
 ## Remote update

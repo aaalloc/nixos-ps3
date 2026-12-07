@@ -4,7 +4,7 @@
   - https://ps3tool.com/ and https://consolemods.org/wiki/PS3:Firmwares is your friend
 - petitboot installed on your ps3
 - a .wifi conf present at `~/.wifi` (feel free to update the conf to change that) with `WIFI_SSID=...` and `WIFI_PSK=...`
-
+- a usb drive
 
 ## Build
 From PC

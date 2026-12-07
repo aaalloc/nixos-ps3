@@ -1,4 +1,6 @@
 # nixos-ps3
+A PS3 NixOS config for my personnal usage
+
 ## Needed
 - a jailbroken ps3 
   - https://ps3tool.com/ and https://consolemods.org/wiki/PS3:Firmwares is your friend
@@ -16,6 +18,7 @@ sys=$(nix build --impure --print-out-paths .#toplevel)
 sudo env PATH="$PATH" nixos-install --root /mnt --system "$sys" --no-root-passwd --no-channel-copy
 sudo umount /mnt
 ```
+
 
 ## Installation (if you have /dev/ps3dd)
 If you never formatted your `ps3dd` partition
@@ -36,6 +39,8 @@ reboot now
 
 And it should appear as first entry from petitboot, `user:password` is `nixos:nixos`
 
+# Live usb ?
+No
 
 ## Remote update
 if your `~/.wifi` is good, the ps3 will auto connect to your wifi and you can ssh into your ps3.
